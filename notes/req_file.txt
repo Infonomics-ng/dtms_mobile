@@ -1,0 +1,442 @@
+Goal
+
+A simple, modern Sales flow that matches your screenshots + web POS concept, but optimized for mobile:
+
+Header first
+
+Items browsing
+
+Cart as a bottom sheet drawer
+
+Serial capture when needed
+
+Review & Pay
+
+Success
+
+And COD + FIRS compliance is handled inside the same flow (not via CustomerPicker hack).
+
+Sales Flow Overview (3 Stages)
+Stage A — Sales Header Screen
+
+Screen: SalesScreen.tsx
+
+What user does here
+
+Choose Customer Type: Retailer / Dealer / COD
+
+If Retailer/Dealer:
+
+pick a customer (modal or screen)
+
+If COD:
+
+COD fields auto-appear
+
+rules depend on Settings → FIRS Compliance
+
+Delivery Phone: required always
+
+Delivery Address: required only if firsEnabled = true
+
+Deliver To: optional (default “Cash Customer”)
+
+Email: optional
+
+Continue → goes to Items screen
+
+Outputs (payload passed forward)
+A header object containing:
+
+customerType
+
+customercd/customername (COD fixed to “COD / Cash on Delivery”)
+
+COD fields (if COD)
+
+store/sales type/date/pay mode (we will add compactly)
+
+firsEnabled snapshot (optional but okay)
+
+✅ Next dev focus in Stage A
+
+Add remaining header fields: Sales Type, Sales Date, Delivery Date, Store, Pay Mode
+
+Keep UI compact (cards/rows), no clutter
+
+Validation rules exactly as agreed
+
+Stage B — Items + Cart (Cart is Bottom Sheet)
+
+Screen: SalesItemsScreen.tsx
+
+What user does
+
+Browse/search items (simple list now, later hook API)
+
+Tap Add → item goes into cart
+
+Tap cart icon or drag bottom sheet → view cart
+
+Cart supports:
+
+qty +/-
+
+remove
+
+serial capture entry point if isSerialize=true
+
+Sticky bottom bar shows Total + Next
+
+Next → Review screen
+
+✅ Next dev focus in Stage B
+
+Replace mock products with real datasource later (not now)
+
+Add “serialized line status” indicator:
+
+show serials.length / qty for serialized items
+
+block Next if serialized items are incomplete
+
+Wire “Capture Serials” button to Serial screen/modal (Stage B.1)
+
+Stage B.1 — Serial Capture (Only when item is serialized)
+
+Screen: SerialCaptureScreen.tsx (or modal)
+
+What it does
+
+Accept serials by:
+
+manual entry (start/end optional if range supported later)
+
+scan (future)
+
+Validate count equals qty (or business rule)
+
+Save serials back to cart line
+
+Return to Items screen, cart updates
+
+✅ Next dev focus
+
+Start with manual serial entry (fast to ship)
+
+Scanning can come after core flow is stable
+
+Stage C — Review & Pay
+
+Screen: SalesReviewScreen.tsx
+
+What user sees
+
+Header summary (customer, store, dates, sales type, pay mode)
+
+Item lines + totals
+
+COD summary if COD (+ FIRS fields)
+
+Payment method selection (simple to start)
+
+Confirm → Success
+
+✅ Next dev focus
+
+Confirm button should be disabled if:
+
+cart empty (should never happen here)
+
+serialized items incomplete
+
+COD required fields missing (should already be validated but re-check)
+
+Success
+
+Screen: SalesSuccessScreen.tsx (or modal)
+
+Show success message + invoice/sales number
+
+Options: New Sale / Go Home / Print later (future)
+
+Cross-cutting settings you already introduced
+Settings Provider (central control)
+
+firsEnabled persists locally (AsyncStorage) now
+
+Later: backend returns:
+
+value
+
+canUserChange (enable/disable toggle UI)
+
+✅ Next dev focus
+
+Create the setting + wire into SalesScreen validation and COD fields display
+
+Only implement backend control later (mock now is fine)
+
+What we build next (in order)
+
+Finalize Stage A UI (add sales/store/pay/date fields + validation)
+
+Wire navigation routes:
+
+SalesScreen → SalesItemsScreen → SalesReviewScreen → SalesSuccess
+
+Add serial completion rule in Stage B
+
+Create SerialCaptureScreen and wire “Capture Serials”
+
+Build Review screen (simple but clean)
+
+1) Data Model (what we must produce at the end)
+A. Sales Header (transaction header)
+
+This is what Stage A builds and passes forward.
+
+| Field             | Type                              | Example                          | When shown          | Required?        | Notes                               |
+| ----------------- | --------------------------------- | -------------------------------- | ------------------- | ---------------- | ----------------------------------- |
+| `customerType`    | `"RETAILER" \| "DEALER" \| "COD"` | `"COD"`                          | Stage A             | ✅ Yes            | Drives customer picker + COD fields |
+| `customercd`      | string                            | `"CUST001"` / `"COD"`            | Stage A             | ✅ Yes            | If COD → must be `"COD"` fixed      |
+| `customername`    | string                            | `"Ashok"` / `"Cash on Delivery"` | Stage A             | ✅ Yes            | If COD → fixed label                |
+| `salesType`        | string                            | `"Normal Sale"`                  | Stage A             | ✅ Yes            | Can be dropdown; later map to code  |
+| `salesDate`        | string (ISO or dd/mm/yyyy)        | `"2026-01-25"`                   | Stage A             | ✅ Yes            | Default today                       |
+| `deliveryDate`    | string                            | `"2026-01-25"`                   | Stage A             | ✅ Yes            | Default today; must be >= salesDate  |
+| `storecd`         | string                            | `"19384"`                        | Stage A             | ✅ Yes            | Dropdown from logged-in store list  |
+| `storeName`       | string                            | `"MTN Store Ikeja"`              | Stage A             | optional         | For display only                    |
+| `payMode`         | string                            | `"Cash"`, `"POS"`                | Stage A             | ✅ Yes            | Dropdown; affects review/pay        |
+| `firsEnabled`     | boolean                           | `true`                           | Stage A (read-only) | ✅ Yes            | Comes from SettingsProvider         |
+| `deliveryphone`   | string                            | `"0803..."`                      | COD only            | ✅ Always for COD | Required even if firsEnabled=false  |
+| `deliveryaddress` | string                            | `"12 Allen Ave"`                 | COD only            | ✅ if firsEnabled | Optional if firsEnabled=false       |
+| `deliverto`       | string                            | `"Cash Customer"`                | COD only            | Optional         | Default “Cash Customer”             |
+| `email`           | string                            | `"a@b.com"`                      | COD only            | Optional         | If present must be valid email      |
+
+For Retailer/Dealer, deliveryphone/address/deliverto/email are not required in Stage A (unless you later add delivery section for all customer types).
+
+B. Sales Lines (cart items)
+
+Stage B builds this.
+| Field         | Type     | Example                   | Required?              | Notes                 |
+| ------------- | -------- | ------------------------- | ---------------------- | --------------------- |
+| `id`          | string   | `"SIM001-170..."`         | ✅ Yes                  | local id              |
+| `itemcd`      | string   | `"SIM001"`                | ✅ Yes                  | from item master      |
+| `name`        | string   | `"Embedded SIM Card"`     | ✅ Yes                  | display               |
+| `price`       | number   | `1005`                    | ✅ Yes                  | unit price            |
+| `qty`         | number   | `2`                       | ✅ Yes                  | must be >= 1          |
+| `isSerialize` | boolean  | `true`                    | ✅ Yes                  | drives serial capture |
+| `serials`     | string[] | `["88008900","88008901"]` | required if serialized | must match qty rule   |
+
+C. Totals
+
+Derived, not typed by user.
+| Field      | Type         | Example |
+| ---------- | ------------ | ------- |
+| `subtotal` | number       | 2010    |
+| `total`    | number       | 2010    |
+| later      | discount/tax | future  |
+
+D. Final Payload (what submit will send)
+
+At confirm time:
+{
+  header: SalesHeader,
+  lines: SalesLine[],
+  totals: Totals,
+  payment: {
+    payMode: string,
+    amountPaid: number,
+    reference?: string
+  }
+}
+
+
+2) Stage-by-Stage Fields + Validation
+Stage A — SalesScreen (Header Capture)
+UI Sections
+
+Customer Type selector (Retailer / Dealer / COD)
+
+Customer picker (only if Retailer/Dealer)
+
+Transaction details: Sales Type, Sales Date, Delivery Date, Store, Pay Mode
+
+COD details (auto-appear if COD)
+
+Continue
+
+Stage A Required Validations
+A1. Customer validations
+
+If customerType !== "COD":
+
+customercd required
+
+customername required
+
+If customerType === "COD":
+
+force:
+
+customercd = "COD"
+
+customername = "Cash on Delivery" (or “Cash Customer”)
+
+A2. Transaction fields validations
+
+salesType required
+
+salesDate required (valid date)
+
+deliveryDate required (valid date)
+
+deliveryDate >= salesDate (basic sanity)
+
+storecd required
+
+payMode required
+
+A3. COD fields validations
+
+Always required for COD:
+
+deliveryphone required
+
+deliveryphone format rule:
+
+minimum: at least 8–11 digits after stripping spaces
+
+accept +234 format too (normalize later)
+
+Conditional COD rules (based on settings):
+
+If firsEnabled === true:
+
+deliveryaddress required
+
+If firsEnabled === false:
+
+deliveryaddress optional
+
+Optional:
+
+deliverto optional (default “Cash Customer”)
+
+email optional, but if provided must match simple email regex
+
+✅ Continue allowed only if ALL required validations pass.
+
+Stage B — SalesItemsScreen (Items + Cart Bottom Sheet)
+What must be enforced here
+B1. Cart rules
+
+Must not allow qty < 1
+
+Must remove line if user deletes
+
+Total recompute after each change
+
+B2. Serialized line rules (important)
+
+For each line where isSerialize === true:
+
+serials.length must equal qty
+
+serials must be unique within that line
+
+optionally: serial must not be empty
+
+B3. “Next” button gating (Stage B → Stage C)
+
+Next is enabled only if:
+
+cart.length > 0
+
+AND every serialized line satisfies:
+
+serials.length === qty
+
+(If you want softer UX: allow Next but show modal listing missing serial lines; but the safest is disable Next.)
+
+Stage B.1 — Serial Capture Screen
+Inputs
+
+lineId
+
+qtyRequired
+
+existing serials[]
+
+Validations
+
+serial cannot be blank
+
+no duplicates
+
+count must not exceed qty
+
+on “Done”:
+
+must equal qtyRequired
+
+Optional later:
+
+range capture expands to N serials
+
+scan OCR/camera
+
+Stage C — Review & Pay
+What is displayed
+
+Header summary:
+
+customerType, customer name
+
+store, dates
+
+pay mode
+
+COD summary (if COD + firs flag)
+
+Item list with qty/price/line total
+
+totals
+
+payment confirmation
+
+Stage C Validations
+
+Re-check critical constraints:
+
+cart not empty
+
+serialized lines complete
+
+COD required fields present (phone + address if firsEnabled)
+
+Payment:
+
+amountPaid === totals.total (for now)
+
+if payMode requires ref (POS/transfer), then reference required (optional rule you can turn on later)
+
+3) Central Control (Settings → FIRS Compliance)
+Setting shape (minimum)
+firsEnabled: boolean
+
+Later-ready shape (backend-controlled)
+firsEnabled: boolean
+firsCanEdit: boolean // if false, disable toggle in Settings UI
+
+Effects in Sales flow
+
+Stage A:
+
+changes COD required fields instantly
+
+Stage C:
+
+shows “FIRS compliant” badge + ensures address captured
+
+

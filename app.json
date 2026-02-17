@@ -1,19 +1,25 @@
 {
   "expo": {
-    "name": "mobilev1",
-    "slug": "mobilev1",
+    "name": "DigitTrade",
+    "slug": "DigitTrade",
+    "owner": "infonomicsng",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/adaptive-icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/digitrade-darkmode-white-trade.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "processing"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -25,6 +31,25 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-sqlite",
+      "expo-background-task",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "API_ENV": "DEV",
+      "eas": {
+        "projectId": "d2147753-8e6b-432b-b1ee-5efbff25f5b7"
+      }
     }
   }
 }

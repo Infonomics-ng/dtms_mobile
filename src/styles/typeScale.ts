@@ -1,0 +1,16 @@
+export const typeScale = {
+  nano: { fontSize: 8 },
+  micro: { fontSize: 9 },
+  tiny: { fontSize: 10 },
+  captionSm: { fontSize: 11 },
+  caption: { fontSize: 12 },
+  bodySm: { fontSize: 13 },
+  body: { fontSize: 14 },
+  bodyLg: { fontSize: 15 },
+  titleSm: { fontSize: 16 },
+  title: { fontSize: 18 },
+  headline: { fontSize: 20 },
+  headlineLg: { fontSize: 22 },
+  display: { fontSize: 24 },
+  displayLg: { fontSize: 28 },
+};
